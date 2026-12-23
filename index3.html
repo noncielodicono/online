@@ -2,54 +2,71 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Il mio sticker AR</title>
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Il mio sticker</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #111; font-family: sans-serif; }
-    model-viewer { width: 100%; height: 100%; }
-    #stato {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
-      padding: 12px; background: #fff; color: #111; font-size: 15px;
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #111; touch-action: none; }
+    video { width: 100%; height: 100%; object-fit: cover; }
+    #sticker {
+      position: fixed; left: 50%; top: 50%; height: 70vh;
+      transform: translate(-50%, -50%); user-select: none; -webkit-user-drag: none;
     }
-    #ar {
-      position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+    #avvia {
+      position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
       padding: 16px 28px; font-size: 18px; border: 0; border-radius: 30px;
-      background: #fff; color: #111; white-space: nowrap;
+      background: #fff; color: #111; white-space: nowrap; font-family: sans-serif;
     }
   </style>
 </head>
 <body>
-  <div id="stato">Caricamento…</div>
+  <video id="video" autoplay playsinline muted></video>
+  <img id="sticker" src="sticker.png" alt="La mia foto" draggable="false">
+  <button id="avvia">Apri la fotocamera</button>
 
-  <model-viewer src="sticker.glb" alt="La mia foto a grandezza reale"
-    ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
-    camera-controls>
-    <button id="ar" slot="ar-button">Mettimi nella stanza</button>
-  </model-viewer>
+  <script>
+    const video = document.getElementById('video');
+    const sticker = document.getElementById('sticker');
+    const avvia = document.getElementById('avvia');
 
-  <script type="module">
-    const stato = document.getElementById('stato');
-    const viewer = document.querySelector('model-viewer');
-
-    function pronto() {
-      stato.textContent = viewer.canActivateAR
-        ? 'Pronto: tocca il pulsante in basso.'
-        : 'Questo telefono o browser non permette la AR.';
-    }
-
-    viewer.addEventListener('load', () => setTimeout(pronto, 1000));
-    viewer.addEventListener('error', () => {
-      stato.textContent = 'Errore nel caricamento di sticker.glb.';
-    });
-    viewer.addEventListener('ar-status', (e) => {
-      if (e.detail.status === 'failed') {
-        stato.textContent = 'La AR non è partita su questo telefono.';
+    avvia.addEventListener('click', async () => {
+      try {
+        video.srcObject = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' }, audio: false
+        });
+        avvia.style.display = 'none';
+      } catch (e) {
+        avvia.textContent = 'Fotocamera non disponibile: consenti l\'accesso';
       }
     });
 
-    await customElements.whenDefined('model-viewer');
-    if (viewer.loaded) pronto();
+    // Un dito sposta, due dita ingrandiscono o rimpiccioliscono
+    const dita = new Map();
+    let x = innerWidth / 2, y = innerHeight / 2, altezza = 70;
+
+    addEventListener('pointerdown', e => dita.set(e.pointerId, { x: e.clientX, y: e.clientY }));
+    addEventListener('pointerup', e => dita.delete(e.pointerId));
+    addEventListener('pointercancel', e => dita.delete(e.pointerId));
+
+    addEventListener('pointermove', e => {
+      const prima = dita.get(e.pointerId);
+      if (!prima) return;
+      const ora = { x: e.clientX, y: e.clientY };
+
+      if (dita.size === 1) {
+        x += ora.x - prima.x;
+        y += ora.y - prima.y;
+      } else if (dita.size === 2) {
+        const altro = [...dita].find(([id]) => id !== e.pointerId)[1];
+        const d1 = Math.hypot(prima.x - altro.x, prima.y - altro.y);
+        const d2 = Math.hypot(ora.x - altro.x, ora.y - altro.y);
+        if (d1 > 0) altezza = Math.min(200, Math.max(10, altezza * d2 / d1));
+      }
+
+      dita.set(e.pointerId, ora);
+      sticker.style.left = x + 'px';
+      sticker.style.top = y + 'px';
+      sticker.style.height = altezza + 'vh';
+    });
   </script>
 </body>
 </html>
