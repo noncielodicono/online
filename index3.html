@@ -20,10 +20,10 @@
   </style>
 </head>
 <body>
-  <div id="stato">Caricamento… (se resta così, il visualizzatore non è partito)</div>
+  <div id="stato">Caricamento…</div>
 
   <model-viewer src="sticker.glb" alt="La mia foto a grandezza reale"
-    ar ar-modes="scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
+    ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
     camera-controls>
     <button id="ar" slot="ar-button">Mettimi nella stanza</button>
   </model-viewer>
@@ -32,19 +32,24 @@
     const stato = document.getElementById('stato');
     const viewer = document.querySelector('model-viewer');
 
-    function controlla() {
+    function pronto() {
       stato.textContent = viewer.canActivateAR
-        ? 'Foto caricata, AR disponibile: tocca il pulsante in basso.'
-        : 'Foto caricata, ma questo telefono o browser non permette la AR.';
+        ? 'Pronto: tocca il pulsante in basso.'
+        : 'Questo telefono o browser non permette la AR.';
     }
 
+    viewer.addEventListener('load', () => setTimeout(pronto, 1000));
     viewer.addEventListener('error', () => {
-      stato.textContent = 'Errore: non riesco a caricare sticker.glb. Controlla nome e cartella.';
+      stato.textContent = 'Errore nel caricamento di sticker.glb.';
     });
-    viewer.addEventListener('load', () => setTimeout(controlla, 1000));
+    viewer.addEventListener('ar-status', (e) => {
+      if (e.detail.status === 'failed') {
+        stato.textContent = 'La AR non è partita su questo telefono.';
+      }
+    });
 
     await customElements.whenDefined('model-viewer');
-    if (viewer.loaded) controlla();
+    if (viewer.loaded) pronto();
   </script>
 </body>
 </html>
