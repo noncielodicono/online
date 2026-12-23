@@ -6,20 +6,45 @@
   <title>Il mio sticker AR</title>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
   <style>
-    html, body { margin: 0; height: 100%; background: #111; }
+    html, body { margin: 0; height: 100%; background: #111; font-family: sans-serif; }
     model-viewer { width: 100%; height: 100%; }
-    button {
-      position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+    #stato {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      padding: 12px; background: #fff; color: #111; font-size: 15px;
+    }
+    #ar {
+      position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
       padding: 16px 28px; font-size: 18px; border: 0; border-radius: 30px;
-      background: #fff; color: #111;
+      background: #fff; color: #111; white-space: nowrap;
     }
   </style>
 </head>
 <body>
+  <div id="stato">Caricamento… (se resta così, il visualizzatore non è partito)</div>
+
   <model-viewer src="sticker.glb" alt="La mia foto a grandezza reale"
     ar ar-modes="scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
     camera-controls>
-    <button slot="ar-button">Mettimi nella stanza</button>
+    <button id="ar" slot="ar-button">Mettimi nella stanza</button>
   </model-viewer>
+
+  <script type="module">
+    const stato = document.getElementById('stato');
+    const viewer = document.querySelector('model-viewer');
+
+    function controlla() {
+      stato.textContent = viewer.canActivateAR
+        ? 'Foto caricata, AR disponibile: tocca il pulsante in basso.'
+        : 'Foto caricata, ma questo telefono o browser non permette la AR.';
+    }
+
+    viewer.addEventListener('error', () => {
+      stato.textContent = 'Errore: non riesco a caricare sticker.glb. Controlla nome e cartella.';
+    });
+    viewer.addEventListener('load', () => setTimeout(controlla, 1000));
+
+    await customElements.whenDefined('model-viewer');
+    if (viewer.loaded) controlla();
+  </script>
 </body>
 </html>
